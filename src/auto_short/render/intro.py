@@ -9,7 +9,7 @@ from .. import hashing
 from ..workspace import read_json_dict
 from . import plan
 
-INTRO_SECONDS = 3
+INTRO_SECONDS = 5
 FADE_SECONDS = 1
 
 
@@ -49,7 +49,7 @@ def filters(fps: Fraction, *, color_correct=False, fade=False, seconds=INTRO_SEC
 
 
 def offset(record: dict) -> float:
-    """Actual frame boundary, also for NTSC (90 / 29.97 rather than an off-grid 3 s)."""
+    """Actual frame boundary, also for NTSC (150 / 29.97 rather than an off-grid 5 s)."""
     if not record.get("intro"):
         return 0.0
     try:
@@ -133,7 +133,7 @@ def prepend(content: Path, output: Path, image: Path, fps: Fraction, cfg, work: 
     proc = run(cmd)
     if proc.returncode:
         raise RenderError(f"ffmpeg intro: {_last_line(proc.stderr)}")
-    # Duration overrides AAC packet rounding (e.g. 3.008 s); the content IDR starts exactly on the video grid.
+    # Duration overrides AAC packet rounding; the content IDR starts exactly on the video grid.
     listing.write_text(list_line(prefix) + f"duration {seconds:.12f}\n" + list_line(content), encoding="utf-8")
     cmd = concat_command(listing, output)
     cmd.insert(1, "-copyts")

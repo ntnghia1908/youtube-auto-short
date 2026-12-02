@@ -196,3 +196,28 @@ Hình học R4 giữ mặc định đã duyệt (sai khác số đo ≤ 6 px @10
 - Title không vừa 2 dòng ở cỡ mẫu sang 3 dòng; ngắt cân khi đó có thể cho 3 dòng ngắn. Không có luật "thu nhỏ để giữ 2 dòng" (P3 chọn panel cao thêm trước). CP8.14: title ngắt được ≤ 3 dòng ở 70 px giữ 70 px (panel 297 = tối đa); chỉ title không ngắt được mới thu chữ. Trên video test (13 title, 28–51 ký tự): cả 13 giữ 70 px, 5 title 3 dòng (panel 297), 8 title 2 dòng (panel 227).
 - CP8.14 (V16, HUMAN LEAD chấp nhận): góc phải title (x ≈ 905–945, ≈ 40 px) bị cột nút phải của YouTube Shorts đè một chút; chữ Hán burn-in của nguồn có thể lộ phía trên title (không che, không phát hiện); header mà dòng dài bị ngắt thành 3 dòng thì thu chữ tới khi vừa 184 px (vd. dòng 2 `Thập Thiện Nghiệp Đạo Kinh Đại Phương Quảng (tập 129)`, 53 ký tự: 3 dòng ở 34 px), dưới `min_font_scale` → `failed`.
 - CP8.14 L5: tập đã render bằng layout cũ giữ file cũ tới khi chạy lại; khi chạy lại (resume, web "Xử lý", sửa title, khôi phục Short) stage `render` chạy lại vì `config_hash` đổi và mọi Short của tập được encode lại một lần (sửa title một Short của tập cũ → render lại cả tập). `auto-short status` hiển thị trạng thái đã lưu (`done`) cho tới lần chạy đó; lý do chạy lại ghi ở log (`render: run (config changed)`).
+
+## Sửa đổi RND-wide-panels (HUMAN LEAD 2026-12-02)
+
+Nguồn: HUMAN LEAD xem ảnh mẫu và chọn “Chọn D2, KTC”; contract được duyệt:
+`docs/tasks/RND-wide-panels.md` (W1–W4). Các giá trị dưới đây thay thế kích thước tương ứng
+của khai thị CP8.21 D1; đoạn quyết định cũ ở trên được giữ làm lịch sử.
+
+- **W1 — Short D2:** cấu hình `[render]` trong `config.toml` của HUMAN LEAD dùng
+  `header_panel_width = 0.94`, `header_panel_height = 0.145`, `header_font_size = 0.06`,
+  `title_panel_width = 0.94`, `title_panel_height = 0.17`, `title_font_size = 0.085`,
+  `panel_padding_x = 0.015`, `panel_padding_y = 0.012`; key khác giữ nguyên.
+  Bố cục V16 giữ nguyên: title cao thêm lên trên; 3 dòng ở 92 px cần tối đa 316 px,
+  không đè header. Mặc định `RenderConfig` trong `config.py` không đổi.
+- **W2 — khai thị KT-C:** `KHAITHI_LAYOUT` dùng `header_panel_width = 0.94`,
+  `header_panel_height = 0.24`, `header_font_size = 0.07`, `title_panel_width = 0.94`,
+  `title_panel_height = 0.22`, `title_font_size = 0.095`; giữ `video_height = 1.12`,
+  `gap_header_video = 0.005`, `KHAITHI_GAP_VIDEO_TITLE = 0.01`. Padding lấy từ `[render]`
+  (W1); khối nội dung vẫn căn giữa dọc, title dưới video. `KHAITHI_LAYOUT_NAME` đổi thành
+  `khaithi-kt-c` để đổi hash khai thị; riêng W2 không đổi hash / `render_key` của Short.
+- **W3 — áp dụng khi render:** chỉ lần render mới hoặc khi tập được chạy lại dùng kích thước mới.
+  File đã render / đã upload giữ nguyên byte; không tự render lại hàng loạt.
+- **W4 — Amendment A (HUMAN LEAD 2026-12-02):** tăng ảnh thumbnail đầu video thêm 2 giây
+  để kịp đọc tiêu đề: `render/intro.py` `INTRO_SECONDS` từ 3 lên 5 giây, áp dụng cho
+  Short, khai thị và nơi khác dùng chung hằng số. Fade giữ nguyên 1 giây; số frame intro
+  vẫn là `round(INTRO_SECONDS × fps)`.

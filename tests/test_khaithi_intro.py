@@ -66,7 +66,7 @@ def test_intro_pixels_silence_content_sha_cache_and_title(rendered, tmp_path, fr
     assert result.encoded == 1
     doc = read_json_dict(result.path)
     record = doc['shorts'][0]
-    assert record['intro']['seconds'] == 3 and record['content_offset'] == 3
+    assert record['intro']['seconds'] == 5 and record['content_offset'] == 5
     assert record['intro']['transition'] == dict(type='fade', seconds=1)
     assert record['content_sha256'] == hashing.sha256_file(baseline)
     assert intro.content_manifest(doc) == before
@@ -74,7 +74,7 @@ def test_intro_pixels_silence_content_sha_cache_and_title(rendered, tmp_path, fr
         assert doc['content_workspace_manifest_sha256'] == old_ws_sha
     video = folder / record['file']
     info = stage.probe_media(video, stage._run)
-    assert abs(info['duration'] - 4.2) < .1
+    assert abs(info['duration'] - 6.2) < .1
     image = kt.vertical_clip(cfg, ws.episode_id, 'k01', pid=PID, fields=kt.intro_context(cfg, ws.episode_id)[1])
     assert record['intro']['sha256'] == hashing.sha256_file(image)
     # Compare the first thumbnail frame at feed scale, allowing H.264/JPEG rounding only.
@@ -82,12 +82,12 @@ def test_intro_pixels_silence_content_sha_cache_and_title(rendered, tmp_path, fr
     got, expected = ffmpeg('-i', video, *pixel_args), ffmpeg('-i', image, *pixel_args)
     assert sum(abs(a-b) for a, b in zip(got, expected)) / len(got) < 5
     assert_fade(video, Fraction(25))
-    pcm = ffmpeg('-i', video, '-t', '3', '-map', '0:a', '-f', 's16le', '-')
+    pcm = ffmpeg('-i', video, '-t', '5', '-map', '0:a', '-f', 's16le', '-')
     assert max(abs(int.from_bytes(pcm[i:i+2], 'little', signed=True)) for i in range(0, len(pcm), 2)) == 0
     keys = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v', '-skip_frame', 'nokey',
                            '-show_entries', 'frame=pts_time', '-of', 'csv=p=0', str(video)],
                           capture_output=True, text=True, check=True, timeout=30).stdout
-    assert any(abs(float(s.split(',')[0]) - 3) < .001 for s in keys.splitlines() if s[:1].isdigit())
+    assert any(abs(float(s.split(',')[0]) - 5) < .001 for s in keys.splitlines() if s[:1].isdigit())
     assert not stage.run_render(ws.episode_id, cfg).ran
     review = dict(schema_version=1, episode_id=ws.episode_id,
                   titles=[dict(clip_id='k01', candidate_id='c1', title='Học cách sống an vui', origin='manual')])
@@ -296,10 +296,11 @@ def test_legacy_intro_replaced_with_fade_without_source_or_content_encode(render
     original_filters = intro.filters
     def legacy_filters(rate, **kwargs):
         return ['[0:v]null[contentv]', '[0:a]anull[contenta]',
-                *original_filters(rate, color_correct=kwargs['color_correct'])]
+                *original_filters(rate, color_correct=kwargs['color_correct'], seconds=3)]
     work = tmp_path / 'old-intro'
     work.mkdir()
     with monkeypatch.context() as old:
+        old.setattr(intro, 'INTRO_SECONDS', 3)
         old.setattr(intro, 'filters', legacy_filters)
         offset = intro.prepend(baseline, video, image, fps, cfg.render, work, stage._run)
     record.update(content_sha256=record['sha256'], content_render_key=record['render_key'], content_offset=offset,
@@ -310,7 +311,7 @@ def test_legacy_intro_replaced_with_fade_without_source_or_content_encode(render
     manifest = ws.load_manifest()
     manifest['stages']['render']['inputs'].append(dict(clip_intro='k01', **old_intro))
     ws.save_manifest(manifest)
-    # The selector must not skip a clip merely because its image and intro length still match.
+    # A legacy 3-second prefix must be queued for the new 5-second intro.
     queued = []
     runner = SimpleNamespace(priority=Priority(), submit=lambda eid, *args: (queued.append(eid), True))
     assert kt.enqueue_intro_rebuild(cfg, runner, PID, 31, 31)['queued'] == [ws.episode_id]
@@ -324,7 +325,7 @@ def test_legacy_intro_replaced_with_fade_without_source_or_content_encode(render
     changed_doc = read_json_dict(result.path)
     changed = changed_doc['shorts'][0]
     assert result.encoded == 1 and changed['intro'] == intro.metadata(image)
-    assert changed['render_key'] != old_key and changed['content_offset'] == offset
+    assert changed['render_key'] != old_key and changed['content_offset'] == pytest.approx(round(5 * fps) / float(fps))
     assert changed['content_sha256'] == record['content_sha256'] == hashing.sha256_file(baseline)
     assert changed['content_render_key'] == record['content_render_key']
     assert intro.content_manifest(changed_doc) == intro.content_manifest(doc)

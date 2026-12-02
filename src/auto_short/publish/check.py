@@ -5,20 +5,53 @@ from datetime import datetime, timezone
 from ..packaging import khaithi_thumbs
 from ..render.full import vertical_path
 from ..review.backup import released_vertical
+from ..review.logic import ReviewError
+from ..review.publish import _paths, _render_shorts
+from ..review.watched import WATCHED_NAME, read_watched, watched_status
 from . import kt, playlists, schedule
 
 
+class _InventoryKey(tuple):
+    """Triple with watched metadata retained by schedule's ``set(expected)`` copy.
+
+    Equality and hashing stay tuple-compatible; plain triples keep legacy comparison.
+    """
+
+    def __new__(cls, key, watched=False):
+        result = super().__new__(cls, key)
+        result.watched = watched
+        return result
+
+
+def _watched_clips(config, owner):
+    """Use the web's watched rules, including ticks for an older rendered file."""
+    ws, manifest = _paths(owner, config)
+    try:
+        doc = read_watched(ws.dir / WATCHED_NAME, owner)
+    except ReviewError:
+        return set()
+    statuses = watched_status(doc, _render_shorts(ws, manifest))
+    return {cid for cid, state in statuses.items() if state["watched"]}
+
+
 def inventory(config, pid):
-    """Return (kind, episode, clip) keys using source headers and resolved titles."""
-    result = set()
+    """Return tuple-compatible keys with watched state for resolved Short / KT titles."""
+    result, watched = set(), set()
     for number, identifiers in kt._episodes(config, pid).items():
         for ident in identifiers:
             if vertical_path(config, ident).exists() or released_vertical(config, ident) is not None:
                 result.add(("vertical", number, 0))
             for kind, owner, short in (("kt", ident + ".kt", False), ("short", ident, True)):
-                for clip, _ in enumerate(khaithi_thumbs.titles(config, owner, short=short), 1):
-                    result.add((kind, number, clip))
-    return result
+                titles = khaithi_thumbs.titles(config, owner, short=short)
+                ticked = _watched_clips(config, owner) if titles else set()
+                for clip, title in enumerate(titles, 1):
+                    key = kind, number, clip
+                    result.add(key)
+                    # Join by clip_id: the manifest also includes rejected / untitled
+                    # records, whereas titles() numbers only visible resolved titles.
+                    if title.clip_id in ticked:
+                        watched.add(key)
+    return {_InventoryKey(key, key in watched) if key[0] != "vertical" else key for key in result}
 
 
 def _code(key):
@@ -42,7 +75,10 @@ def _video_row(video):
 
 
 def compare(videos, inventory):
-    """Pure comparison; vertical series names do not participate in channel keys."""
+    """Compare watched inventory; plain triples retain the legacy episode cutoff.
+
+    Vertical series names do not participate in channel keys.
+    """
     expected, grouped, rows = set(inventory), defaultdict(list), []
     for video in videos:
         fields = schedule.classify(video)
@@ -57,8 +93,12 @@ def compare(videos, inventory):
         keys = sorted(key for key in grouped if key[0] == kind)
         maximum = max((key[1] for key in keys), default=0)
         missing = sorted(key for key in expected - grouped.keys() if key[0] == kind)
-        holes = [key for key in missing if key[1] <= maximum]
-        future = [key for key in missing if key[1] > maximum]
+        holes, future = [], []
+        for key in missing:
+            is_hole = key[1] <= maximum
+            if kind != "vertical":
+                is_hole = getattr(key, "watched", is_hole)
+            (holes if is_hole else future).append(key)
         duplicates = 0
         for key in keys:
             copies = sorted(grouped[key], key=_keep_order)

@@ -68,7 +68,7 @@ def test_real_render_intro_silence_sync_and_fallback(tcfg, monkeypatch, caplog, 
     duration = float(source_info["video"]["duration"])
     rate = Fraction(fps)
     content = float(Fraction(sum(n for _, n in full.content_frames(duration, [(0.8, 2.8)], 0.4, rate))) / rate)
-    expected = content + (0 if broken else 3)
+    expected = content + (0 if broken else 5)
     info = probe_media(result.path, full._run)
     vd, ad = (float(info[k]["duration"]) for k in ("video", "audio"))
     assert abs(vd - expected) <= 1 / float(rate)
@@ -79,9 +79,9 @@ def test_real_render_intro_silence_sync_and_fallback(tcfg, monkeypatch, caplog, 
         assert meta["intro"] is None and "tiếp tục không intro" in caplog.text
     else:
         image = full.intro_image(tcfg, VID)
-        assert meta["intro"] == {"sha256": hashlib.sha256(image.read_bytes()).hexdigest(), "seconds": 3}
+        assert meta["intro"] == {"sha256": hashlib.sha256(image.read_bytes()).hexdigest(), "seconds": 5}
         pixels = []
-        for path, seek in ((image, None), (result.path, "0"), (result.path, "2.8")):
+        for path, seek in ((image, None), (result.path, "0"), (result.path, "4.8")):
             pixels.append(subprocess.run(["ffmpeg", "-v", "error", *(["-ss", seek] if seek else []), "-i", str(path),
                                           "-frames:v", "1", "-vf", "scale=16:16", "-pix_fmt", "rgb24",
                                           "-f", "rawvideo", "pipe:1"], capture_output=True, check=True,
@@ -90,7 +90,7 @@ def test_real_render_intro_silence_sync_and_fallback(tcfg, monkeypatch, caplog, 
         for got in pixels[1:]:
             assert len(got) == len(pixels[0])
             assert sum(abs(a - b) for a, b in zip(pixels[0], got)) / len(got) < 8
-        pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", str(result.path), "-t", "2.98",
+        pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", str(result.path), "-t", "4.98",
                               "-f", "f32le", "-ac", "1", "pipe:1"], capture_output=True, check=True,
                              timeout=20).stdout
         samples = array.array("f", pcm)
@@ -212,12 +212,12 @@ def test_store_revision_roundtrip(memory_store, tmp_path, kind):
 
 @pytest.mark.parametrize('fps,graph_sha,command_sha', [
     (Fraction(25), '0a9be02af02ac319a4b6b53ce6830db83b666baf1192cd146c0a64a420cd59e3',
-     '17dfa464953c966c611190d36c6e81ac17bae10c613ac38d8218c482e68bf4de'),
+     '5bfb220d9ba1163212fbbcbef47306f65ef96095604aa6c7aad4405ac850b7d2'),
     (Fraction(30000, 1001), '718c095116fc0d469c72bae3b64c31b2c12eb4958f045ae89b872de01dc717b4',
-     'e55f49a3a980d3b0afb57056a7a2b5d7c228f518fd08e9336248485f6f8658bc'),
+     'bfb548ec0d683aff185878d3e166afe7523ab2ebd2dd0eb93dc11e726d7592a6'),
 ])
-def test_kti1_fade_keeps_vert2_graph_and_command_bytes(fps, graph_sha, command_sha):
-    """Golden SHA from pre-D-KTI1-6 HEAD a1f9914; full.py's key derivation remains unchanged."""
+def test_intro_length_keeps_vert2_graph_and_updates_command(fps, graph_sha, command_sha):
+    """Graph golden from a1f9914; W4 changes only the two thumbnail/silence input durations to 5 s."""
     from pathlib import Path
     from auto_short.config import Config
     from auto_short.hashing import config_hash
