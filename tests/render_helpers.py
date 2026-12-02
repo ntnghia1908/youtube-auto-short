@@ -104,7 +104,7 @@ def frame_hashes(path):
 def assert_fade(video, fps):
     pixels = ffmpeg('-i', video, '-map', '0:v', '-vf', 'scale=36:64', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-')
     size = 36 * 64 * 3
-    count = round(3 * fps)
+    count = round(5 * fps)
     first = pixels[:size]
     last = pixels[(count-1)*size:count*size]
     content = pixels[count*size:(count+1)*size]

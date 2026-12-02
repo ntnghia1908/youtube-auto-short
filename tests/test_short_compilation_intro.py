@@ -82,16 +82,16 @@ def test_short_intro_pixels_silence_cache_title_and_review(short, fresh, monkeyp
     assert intro.content_manifest(doc) == before
     assert clip['content_sha256'] == hashing.sha256_file(baseline)
     assert clip['content_render_key'] == before['shorts'][0]['render_key']
-    assert clip['content_offset'] == 3 and clip['intro']['transition'] == dict(type='fade', seconds=1)
+    assert clip['content_offset'] == 5 and clip['intro']['transition'] == dict(type='fade', seconds=1)
     video = folder / clip['file']
     fields = kt.intro_context(cfg, EID, short=True)[1]
     image = kt.vertical_clip(cfg, EID, 'k01', pid=PID, fields=fields, short=True)
     assert image.parent.name == 'short_intro_thumbs' and not (folder / 'thumbs').exists()
     assert_picture(video, image)
     assert_fade(video, Fraction(25))
-    pcm = ffmpeg('-i', video, '-t', 3, '-map', '0:a', '-f', 's16le', '-')
+    pcm = ffmpeg('-i', video, '-t', 5, '-map', '0:a', '-f', 's16le', '-')
     assert not any(pcm)
-    assert abs(stage.probe_media(video, stage._run)['duration'] - 4.2) < .1
+    assert abs(stage.probe_media(video, stage._run)['duration'] - 6.2) < .1
     assemble([video, video], folder / 'content.mp4')
     assemble([baseline, baseline], folder / 'expected.mp4')
     assert frame_hashes(folder / 'content.mp4') == frame_hashes(folder / 'expected.mp4')
@@ -285,7 +285,7 @@ def test_favorites_builds_thumb2_intro_and_removes_short_intros(short, tmp_path)
     source = ct.favorite(cfg, PID, spec.cid)
     thumbs = ct.read(source)
     image = source.folder / thumbs['files']['vertical']['file']
-    assert doc['intro'] == intro.metadata(image) and doc['content_offset'] == 3
+    assert doc['intro'] == intro.metadata(image) and doc['content_offset'] == 5
     output = store.video_path(root, spec.cid)
     assert_picture(output, image)
     expected = tmp_path / 'expected.mp4'
@@ -293,10 +293,10 @@ def test_favorites_builds_thumb2_intro_and_removes_short_intros(short, tmp_path)
     stripped = tmp_path / 'stripped.mp4'
     assemble([folder / 'shorts/k01.mp4'] * 2, stripped)
     assert doc['content_sha256'] == hashing.sha256_file(stripped)
-    assert frame_hashes(output)[75:] == frame_hashes(expected)
-    assert doc['chapters'] == meta.chapters(['Giữ tâm thanh tịnh'] * 2, [1.2, 1.2], content_offset=3)
+    assert frame_hashes(output)[125:] == frame_hashes(expected)
+    assert doc['chapters'] == meta.chapters(['Giữ tâm thanh tịnh'] * 2, [1.2, 1.2], content_offset=5)
     # Two input clips have become exactly two content sections after the one compilation prefix.
-    assert len(frame_hashes(output)) == 135
+    assert len(frame_hashes(output)) == 185
     assert_fade(output, Fraction(25))
     snapshots = {p.name: p.read_bytes() for p in source.folder.iterdir()}
     assert ct.build(cfg, source) == dict(built=0, reused=2)
@@ -350,12 +350,12 @@ def test_theme_intro_preserves_content_plan_thumb2_and_chapters(media, tmp_path)
     atomic_write_json(cfg.packaging.asset_dir / 'khaithi_from.json', dict(schema_version=1, playlists={PID: 12}))
     result = theme_render.render_landscape(cfg, PID, approved['plan_id'])
     doc = result.metadata
-    assert result.ran and doc['intro']['seconds'] == 3
-    assert frame_hashes(result.path)[75:] == frame_hashes(plain)
+    assert result.ran and doc['intro']['seconds'] == 5
+    assert frame_hashes(result.path)[125:] == frame_hashes(plain)
     assert doc['content_sha256'] == hashing.sha256_file(plain)
     assert doc['chapters'][0]['start'] == 0
-    assert doc['chapters'][1]['start'] == baseline.metadata['chapters'][1]['start'] + 3
-    assert '00:00 ' in doc['description'] and '00:05 ' in doc['description']
+    assert doc['chapters'][1]['start'] == baseline.metadata['chapters'][1]['start'] + 5
+    assert '00:00 ' in doc['description'] and '00:07 ' in doc['description']
     assert theme_plan.plan_fingerprint(theme_plan.approved_plan(cfg, PID, approved['plan_id'])) == fingerprint
     source = ct.theme(cfg, PID, approved['plan_id'])
     assert ct.intro_current(cfg, source, 'landscape', doc, result.path)
@@ -368,4 +368,4 @@ def test_theme_intro_preserves_content_plan_thumb2_and_chapters(media, tmp_path)
     assert not ct.intro_current(cfg, ct.theme(cfg, PID, approved['plan_id']), 'landscape', doc, result.path)
     changed = theme_render.render_landscape(cfg, PID, approved['plan_id'])
     assert changed.ran and changed.metadata['encode_key'] != doc['encode_key']
-    assert frame_hashes(changed.path)[75:] == frame_hashes(plain)
+    assert frame_hashes(changed.path)[125:] == frame_hashes(plain)
