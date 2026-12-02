@@ -2,7 +2,7 @@
 
 ## Status / Approval
 
-- Status: APPROVED
+- Status: READY
 - Type: FIX
 - Change class: S1 — giao diện trang Bài đăng + dòng nguồn trong nội dung bài sao chép; không đổi API / schema
 - Owner: HUMAN LEAD
@@ -43,4 +43,7 @@ Test targeted trang Bài đăng; full suite `pytest -q -n auto`; 8080 ghim commi
 
 ## Result
 
-—
+- Implementer: Codex; commit `f2dfa64` (+ Amendment A: mã clip ở dòng nguồn, vd "… tập 33 - S04").
+- Full suite `pytest -q -n auto` 4886 PASS (2026-12-02).
+- 8080 ghim commit nhánh (sau đó `test/combo-1202`); HUMAN LEAD thử trên điện thoại PASS 2026-12-02.
+- Status: READY.
