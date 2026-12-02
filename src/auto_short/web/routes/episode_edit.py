@@ -402,9 +402,10 @@ def build(ctx: WebContext) -> APIRouter:
         header_fields = ctx.post_header_fields(episode_id)
         series, tags = ctx.post_series_and_tags(episode_id)
         hashtags_list = review_hashtags(series, tags)
-        posts = [ctx.post_entry_view(e, ep_src=ep_src, title=titles_by_clip.get(e["clip_id"]),
-                                  header_fields=header_fields, hashtags_list=hashtags_list) for e in doc["posts"]]
         prefixes = ep.copy_prefixes(ctx.config, episode_id, ep.render_manifest(ctx.config, episode_id) or {})
+        posts = [ctx.post_entry_view(e, ep_src=ep_src, title=titles_by_clip.get(e["clip_id"]),
+                                  header_fields=header_fields, hashtags_list=hashtags_list,
+                                  code=prefixes.get(e["clip_id"], "").rstrip("_")) for e in doc["posts"]]
         for post in posts:
             post["code"] = prefixes.get(post["clip_id"], "").rstrip("_")
             key = f'{episode_id}/{post["clip_id"]}'
@@ -543,8 +544,9 @@ def build(ctx: WebContext) -> APIRouter:
         header_fields = ctx.post_header_fields(episode_id)
         series, tags = ctx.post_series_and_tags(episode_id)
         log.info("web: post %s [%s] sửa %s", clip, episode_id, ", ".join(sorted(given)))
+        prefixes = ep.copy_prefixes(ctx.config, episode_id, ep.render_manifest(ctx.config, episode_id) or {})
         view = ctx.post_entry_view(entry, ep_src=ep_src, title=title, header_fields=header_fields,
-                                hashtags_list=review_hashtags(series, tags))
+                                hashtags_list=review_hashtags(series, tags), code=prefixes.get(clip, "").rstrip("_"))
         if "paragraphs" in given:
             view["proposed"] = proposed  # CP8.18 D5 (null: the dictionary failed, the post was still saved)
         return view

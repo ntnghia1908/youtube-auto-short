@@ -12,9 +12,10 @@ from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .. import khaithi
 from ..config import Config
 from ..review.logic import ReviewError
-from ..review.names import hashtags
+from ..review.names import episode_label, hashtags, short_code
 from ..review.tombstone import tombstone_dir
 from ..review.titles import list_titles
 from ..workspace import WorkspaceError, atomic_write_json, read_json_dict, validate_episode_id
@@ -98,10 +99,15 @@ def build(episode_id: str, config: Config, *, copy_text: CopyText | None = None,
             tab_titles = {}
         fields = ((read_json_dict(ws / "titles.json") or {}).get("header") or {}).get("fields")
         tags = hashtags(fields.get("series") if fields else None, config.web.hashtags)
+        shorts = rm.get("shorts", []) if rm.get("episode_id") == episode_id else []
+        number = episode_label(fields.get("episode") if fields else None, episode_id)
+        codes = {s["clip_id"]: short_code(number, n, len(shorts), khaithi=khaithi.path_of(ws).exists())
+                 for n, s in enumerate(shorts, 1) if isinstance(s, dict) and isinstance(s.get("clip_id"), str)}
 
         def copy_text(entry):
             return logic.compose_copy_text(title=tab_titles.get(entry["clip_id"]), paragraphs=entry["paragraphs"],
-                                           header_fields=fields, link=entry["link"], hashtags=tags)
+                                           header_fields=fields, link=entry["link"], hashtags=tags,
+                                           code=codes.get(entry["clip_id"]))
 
     meta = read_json_dict(ws / "metadata.json") or {}
     return check({"schema_version": 1, "episode_id": episode_id, "title": meta.get("title"),

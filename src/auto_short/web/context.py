@@ -158,12 +158,12 @@ class WebContext:
         return (fields.get("series") if fields else None), tuple(self.config.web.hashtags)
 
     def post_entry_view(self, entry: dict, *, ep_src, title: str | None, header_fields: dict | None,
-                         hashtags_list: list[str]) -> dict:
+                         hashtags_list: list[str], code: str | None = None) -> dict:
         stale = post_stage.compute_stale(ep_src, entry) if ep_src is not None else True
         image = entry["image"]
         image_missing = image is not None and post_images.resolve(self.config.post.image_dir, image) is None
         text = post_logic.compose_copy_text(title=title, paragraphs=entry["paragraphs"], header_fields=header_fields,
-                                            link=entry["link"], hashtags=hashtags_list)
+                                            link=entry["link"], hashtags=hashtags_list, code=code)
         # P3 amendment: "ít dấu câu" label (Q4) — an "ai" post whose punctuation is too sparse to be useful,
         # even though the projection matched the source words well enough to not fall back to "raw".
         low_punctuation = entry["origin"] == post_store.AI \
@@ -210,6 +210,7 @@ class WebContext:
                               if isinstance(sh, dict)}
         fields = self.post_header_fields(episode_id)
         by_clip = {e["clip_id"]: e for e in doc["posts"]}
+        prefixes = ep.copy_prefixes(self.config, episode_id, ep.render_manifest(self.config, episode_id) or {})
         if views:
             try:
                 ep_src = post_source.load(episode_id, self.config)
@@ -217,19 +218,18 @@ class WebContext:
                 ep_src = None
             series, tags = self.post_series_and_tags(episode_id)
             hashtags_list = review_hashtags(series, tags)
-            prefixes = ep.copy_prefixes(self.config, episode_id, ep.render_manifest(self.config, episode_id) or {})
         items = []
         for cid in order:
             entry = by_clip.get(cid)
             if entry is None:
                 continue
             head, paras, source = post_logic.text_parts(title=titles_by_clip.get(cid), paragraphs=entry["paragraphs"],
-                                                        header_fields=fields)
+                                                        header_fields=fields, code=prefixes.get(cid, "").rstrip("_"))
             item = {"clip_id": cid, "head": head, "paras": paras, "source": source, "image": entry["image"]}
             if views:
                 view = self.post_entry_view(entry, ep_src=ep_src, title=titles_by_clip.get(cid) if tab_titles else None,
                                         header_fields=fields,
-                                        hashtags_list=hashtags_list)
+                                        hashtags_list=hashtags_list, code=prefixes.get(cid, "").rstrip("_"))
                 item.update(episode_id=episode_id, code=prefixes.get(cid, "").rstrip("_"), copy_text=view["text"],
                             posted=view["posted"], stale=view["stale"])
             items.append(item)

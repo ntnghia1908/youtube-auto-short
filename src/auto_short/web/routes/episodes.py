@@ -354,10 +354,12 @@ def build(ctx: WebContext) -> APIRouter:
                     fields = ctx.post_header_fields(episode_id)
                     series, tags = ctx.post_series_and_tags(episode_id)
                     hashtags_list = review_hashtags(series, tags)
+                    prefixes = ep.copy_prefixes(ctx.config, episode_id, ep.render_manifest(ctx.config, episode_id) or {})
 
                     def copy_text(entry):
                         return ctx.post_entry_view(entry, ep_src=None, title=titles.get(entry["clip_id"]),
-                                                   header_fields=fields, hashtags_list=hashtags_list)["text"]
+                                                   header_fields=fields, hashtags_list=hashtags_list,
+                                                   code=prefixes.get(entry["clip_id"], "").rstrip("_"))["text"]
 
                     removed = delete_episode(episode_id, ctx.config, copy_text=copy_text)
             except EpisodeNotFound:
