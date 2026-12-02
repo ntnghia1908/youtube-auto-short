@@ -230,18 +230,17 @@ def center_crop(src_w: int, src_h: int, out_w: int, out_h: int) -> Crop:
     return Crop(src_w, h, 0, (src_h - h) // 2)
 
 
-# Layout of a khai thị episode (CP8.21 D1): the one used before CP8.14 (header + video + title block centred
-# vertically, title panel below the video). Fixed values, not [render] keys: the user's [render] block only
-# drives the Short layout V16.
-KHAITHI_LAYOUT = {"header_panel_width": 0.79, "header_panel_height": 0.27, "video_height": 1.12,
-                  "title_panel_width": 0.81, "title_panel_height": 0.27, "gap_header_video": 0.005,
-                  "header_font_size": 0.062, "title_font_size": 0.0815}
+# Layout of a khai thị episode (RND-wide-panels W2, KT-C): header + video + title block centred
+# vertically, title panel below the video. Fixed sizes override [render]; padding and other keys are shared.
+KHAITHI_LAYOUT = {"header_panel_width": 0.94, "header_panel_height": 0.24, "video_height": 1.12,
+                  "title_panel_width": 0.94, "title_panel_height": 0.22, "gap_header_video": 0.005,
+                  "header_font_size": 0.07, "title_font_size": 0.095}
 KHAITHI_GAP_VIDEO_TITLE = 0.01  # x W
-KHAITHI_LAYOUT_NAME = "khaithi-pre-cp8.14"
+KHAITHI_LAYOUT_NAME = "khaithi-kt-c"
 
 
 def render_config_for(cfg, khaithi: bool):
-    """The [render] values an episode is rendered with: ``cfg`` for a Short, the pre-CP8.14 sizes for a khai thị."""
+    """The [render] values an episode is rendered with: ``cfg`` for a Short, the KT-C sizes for a khai thị."""
     return replace(cfg, **KHAITHI_LAYOUT) if khaithi else cfg
 
 

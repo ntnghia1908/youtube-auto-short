@@ -276,7 +276,7 @@ def test_rejected_untitled_and_every_short_deleted(ws, rcfg):
     assert not list(_out(rcfg).glob("shorts/*.mp4"))
 
 
-# --- CP8.21 D1: khai thị episode renders with the pre-CP8.14 layout, a Short is unchanged ----------------------
+# --- RND-wide-panels W2: khai thị uses KT-C, a Short is unchanged ---------------------------------------------
 
 SHORT_CONFIG_HASH_C2007C6 = "de0b688d5755f64bf5e1bf2483081492f4e91fdbcfe1bceccbca49631d795cfb"  # at c2007c6
 
@@ -290,15 +290,20 @@ def test_short_config_hash_unchanged_and_khaithi_differs():
     assert config_hash(used_config(kt_cfg, "f" * 64, True)) != SHORT_CONFIG_HASH_C2007C6
 
 
-def test_khaithi_layout_is_the_pre_cp814_one():
+def test_khaithi_layout_is_kt_c():
+    assert plan.KHAITHI_LAYOUT == dict(header_panel_width=0.94, header_panel_height=0.24,
+                                      header_font_size=0.07, video_height=1.12, title_panel_width=0.94,
+                                      title_panel_height=0.22, title_font_size=0.095, gap_header_video=0.005)
+    assert plan.KHAITHI_LAYOUT_NAME == "khaithi-kt-c"
+    assert plan.KHAITHI_GAP_VIDEO_TITLE == 0.01
     g = plan.geometry(plan.render_config_for(RenderConfig(), True), khaithi=True)
-    assert (g.header_w, g.header_h, g.video_h, g.title_w, g.title_h) == (853, 292, 1210, 875, 292)
-    assert g.title_max_h == 358
+    assert (g.header_w, g.header_h, g.video_h, g.title_w, g.title_h) == (1015, 259, 1210, 1015, 238)
+    assert g.title_max_h == 391
     lay = plan.layout(g, g.title_h, 1440, 1080)
-    assert lay.header.as_dict() == {"x": 113, "y": 55, "w": 853, "h": 292, "radius": 59}
-    assert lay.video.y == 347 + 5 and lay.title.y == lay.video.y + 1210 + 11
-    # block centred vertically
-    assert lay.title.y + lay.title.h + lay.header.y == plan.HEIGHT
+    assert lay.header.as_dict() == {"x": 32, "y": 98, "w": 1015, "h": 259, "radius": 59}
+    assert lay.video.y == 98 + 259 + 5 and lay.title.y == lay.video.y + 1210 + 11
+    # Odd block height (1723 px): floor division leaves margins of 98 / 99 px.
+    assert plan.HEIGHT - (lay.title.y + lay.title.h) == lay.header.y + 1
     # a Short (V16) is not affected
     s = plan.layout(plan.geometry(RenderConfig()), 227, 1440, 1080)
     assert s.title.y + s.title.h == 1600 and s.header.y == 22
@@ -309,17 +314,28 @@ def _make_khaithi(ws):
     khaithi.write(ws.dir, khaithi.KhaiThi("base", 5, 15))
 
 
-def test_khaithi_episode_renders_old_layout_short_keeps_v16(ws, rcfg):
+def test_khaithi_episode_renders_kt_c_short_keeps_v16(ws, rcfg, monkeypatch):
     r, enc = _render(rcfg)
     short_doc = _rm(rcfg)
     short_keys = [s["render_key"] for s in short_doc["shorts"]]
     assert short_doc["layout"]["header_panel"] == {"x": 81, "y": 22, "w": 918, "h": 184, "radius": 59}
-    _make_khaithi(ws)
-    r, enc = _render(rcfg)  # config hash changed -> whole episode encoded again
+    with monkeypatch.context() as old_layout:
+        old_layout.setattr(plan, "KHAITHI_LAYOUT", {**PRE_CP814, "gap_header_video": 0.005})
+        old_layout.setattr(plan, "KHAITHI_LAYOUT_NAME", "khaithi-pre-cp8.14")
+        r, enc = _render(rcfg)
+        assert not r.ran and enc == []  # W2 does not change Short hash or render_key
+        assert [s["render_key"] for s in _rm(rcfg)["shorts"]] == short_keys
+        _make_khaithi(ws)
+        _render(rcfg)
+        old_doc, before = _rm(rcfg), _files(rcfg)
+    assert _files(rcfg) == before  # W3: changing the layout leaves existing bytes alone
+    r, enc = _render(rcfg)  # only this explicit rerun migrates the old khai thị layout
     assert enc == ["k01", "k02"]
     doc = _rm(rcfg)
-    assert doc["layout"]["header_panel"] == {"x": 113, "y": 55, "w": 853, "h": 292, "radius": 59}
-    assert all(s["title_font_size"] <= 88 for s in doc["shorts"])
+    assert doc["layout"]["header_panel"] == {"x": 32, "y": 98, "w": 1015, "h": 259, "radius": 59}
+    assert all(s["title_font_size"] <= 103 for s in doc["shorts"])
+    assert doc["render_config_hash"] != old_doc["render_config_hash"]
+    assert [s["render_key"] for s in doc["shorts"]] != [s["render_key"] for s in old_doc["shorts"]]
     assert [s["render_key"] for s in doc["shorts"]] != short_keys
     r, enc = _render(rcfg)
     assert not r.ran

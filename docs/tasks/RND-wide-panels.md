@@ -34,11 +34,15 @@ Chữ trên khung vàng to hơn, khung rộng gần hết chiều ngang, viền 
 - **W3** chỉ video render từ nay (hoặc khi tập chạy lại) đổi; bản đã render / đã upload giữ nguyên byte; không tự render lại hàng loạt.
 - Mặc định `RenderConfig` trong `config.py` **không** đổi (W1 là cấu hình của HUMAN LEAD trong `config.toml`; `config.example.toml` ghi ví dụ).
 
+- **W4 (Amendment A, HUMAN LEAD 2026-12-02 "render lại phần thumbnail đầu mỗi video tăng thêm 2s … kịp đọc tiêu đề")**: ảnh thumbnail đầu video `render/intro.py` `INTRO_SECONDS` 3 → 5 s (Short, khai thị và nơi khác dùng chung hằng số này); fade giữ nguyên. Owned paths thêm `src/auto_short/render/intro.py` + test intro liên quan.
+- **W1 ghi chú**: `config.example.toml` phải bằng mặc định `RenderConfig` (test `test_example_config_*`) → **không** ghi W1 vào file này; W1 chỉ ở `config.toml` của HUMAN LEAD và CP7.
+
 ## Acceptance criteria
 
 - AC1 khai thị: geometry mới hợp lệ (không PlanError) với 3 dòng title; test chốt hằng số mới + tên layout mới; hash khai thị đổi, hash / `render_key` Short không đổi bởi W2.
 - AC2 Short với W1: `plan.geometry` hợp lệ (title 3 dòng không đè header).
 - AC3 CP7 decision ghi sửa đổi (W1 / W2, ngày, nguồn).
+- AC5 (W4) Short / khai thị render có intro 5 s (số frame verify khớp), test cập nhật.
 - AC4 full suite PASS; render thật 1 Short + 1 khai thị, HUMAN LEAD xem PASS.
 
 ## Verification
