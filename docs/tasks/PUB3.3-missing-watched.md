@@ -2,7 +2,7 @@
 
 ## Status / Approval
 
-- Status: APPROVED
+- Status: READY
 - Type: FEATURE
 - Change class: S1 — đổi định nghĩa "thiếu" của `check.compare` (trang Lịch YouTube, báo cáo `check`, chỗ giữ của `schedule`); không đổi schema file
 - Owner: HUMAN LEAD
@@ -53,4 +53,6 @@ HUMAN LEAD chỉ upload Short / khai thị sau khi đã xem (tick "Đã xem"). V
 
 ## Result
 
-—
+- Codex (session 01a23675-84ef-72c0-a1bc-69ded090814e, effort high, 63,2 k tokens, 1 vòng). `check.py` +48 / −8, `tests/test_publish_check_watched.py` +134.
+- Targeted 120 passed; full suite `pytest -q -n auto`: 4884 passed, 2 skipped (175 s).
+- AC5 chạy thật 2026-12-02 (code nhánh): Tín Nguyện 89 → 0; Cảm Ứng Thiên 48 → 45 (T42_KT01, T42_S03, T42_S07 chưa xem → bỏ; T42–T43 còn lại đã xem nên vẫn thiếu); NDCL 35 → 35, VLT 20 → 20 (các mã thiếu đều đã tick xem).
