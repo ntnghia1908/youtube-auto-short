@@ -2,7 +2,7 @@
 
 ## Status / Approval
 
-- Status: APPROVED
+- Status: READY
 - Type: FEATURE
 - Change class: S1 — đổi kích thước khung / cỡ chữ render (sửa đổi `docs/decisions/CP7-render-contract.md`); Short qua `[render]` của `config.toml` (không track), khai thị qua hằng số `KHAITHI_LAYOUT`
 - Owner: HUMAN LEAD
@@ -51,4 +51,8 @@ Test render targeted; full suite `pytest -q -n auto`; render thật ngoài sandb
 
 ## Result
 
-—
+- Implementer: Codex (gpt-6.1-sol, high); ORCHESTRATOR sửa `config.toml` [render] theo W1 (backup `~/.local/share/auto-short/config.toml.bak-2026-12-02-rnd`).
+- Commit `2083c82`; full suite `pytest -q -n auto` 4886 PASS (2026-12-02).
+- Chạy thật trên 8080 (`test/combo-1202`): render lại 60 tập (TT 42–50, VLT 46–51, CƯT 46–50, ĐT 36–102; chỉ chạy lại bước render). TT 42: Short 10 phút, khai thị 7 phút.
+- AC4 / AC5: HUMAN LEAD xem khung hình + intro 5 s, OK 2026-12-02.
+- Status: READY.
