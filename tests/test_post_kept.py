@@ -64,15 +64,19 @@ def test_delete_keeps_only_unticked_complete_snapshot(cfg, episode_id):
     assert (cfg.post.image_dir / "shared.png").is_file()
 
 
-def test_default_copy_reuses_p4_composer(cfg):
-    ws = make_post_episode(cfg.workspace.dir, cfg.render.output_dir)
+@pytest.mark.parametrize("episode_id,suffix", [(EID, "S01"), (EID + ".kt", "KT01")])
+def test_default_copy_reuses_p4_composer(cfg, episode_id, suffix):
+    ws = make_post_episode(cfg.workspace.dir, cfg.render.output_dir, episode_id=episode_id)
     doc = write_posts(ws)
     fields = json.loads((ws.dir / "titles.json").read_text())["header"]["fields"]
-    result = kept.build(EID, cfg, now=NOW)
+    result = kept.build(episode_id, cfg, now=NOW)
     assert result["deleted_at"] == NOW
     assert result["posts"][0]["copy_text"] == logic.compose_copy_text(
         title="Tiêu đề k01", paragraphs=doc["posts"][0]["paragraphs"], header_fields=fields,
-        link=doc["posts"][0]["link"], hashtags=hashtags("Kinh Test", cfg.web.hashtags))
+        link=doc["posts"][0]["link"], hashtags=hashtags("Kinh Test", cfg.web.hashtags), code=f"T9_{suffix}")
+    assert " - " + suffix in result["posts"][0]["copy_text"]
+    assert " - S03" not in result["posts"][2]["copy_text"]
+    assert " - KT03" not in result["posts"][2]["copy_text"]
 
 
 @pytest.mark.parametrize("kind", ["missing", "posted", "json", "schema"])

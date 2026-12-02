@@ -2192,8 +2192,9 @@ const AutoShort = (() => {
   function postCard(g, s, cur) {
     const url = (suffix) => `${postsUrlFor(g.id)}/${encodeURIComponent(s.clip_id)}${suffix || ""}`;
     const card = el("article", { class: "post-card", "data-clip": s.clip_id });
+    const clipLabel = el("span", { class: "clip-id" });
     const head = el("div", { class: "short-head" },
-      el("span", { class: "clip-id", text: s.clip_id }),
+      clipLabel,
       s.video_url ? el("a", { class: "btn small", href: s.video_url, target: "_blank", rel: "noopener",
         text: g.view.kind === "khaithi" ? "Xem Khai thị" : "Xem Short" }) : null);
     const slotLabel = el("span", { class: "post-slot" });
@@ -2239,7 +2240,9 @@ const AutoShort = (() => {
 
     function render() {
       card.className = "post-card" + (cur && cur.posted ? " post-posted" : "");
+      clipLabel.textContent = cur && !cur.posted && cur.code ? cur.code.replace("_", " · ") : s.clip_id;
       slotLabel.textContent = cur && cur.slot_label ? cur.slot_label + " (giờ VN)" :
+        cur && cur.posted ? "Đã đăng" :
         postSlotGroup(cur) === "manual" ? "Đã lên lịch tay" :
           postSlotGroup(cur) === "legacy" ? "Bài cũ chưa đăng" : "Chưa có lịch video";
       if (!cur) {

@@ -143,7 +143,8 @@ def test_video_docx_content_and_order(one):
         assert headings(d, 3) == ["TỰA AA K01", "TỰA AA K02", "KHAI AA"]
         texts = [p.text for p in d.paragraphs]
         assert texts.index("Đoạn một.") < texts.index("Đoạn hai.") < texts.index("Chỉ một đoạn.") < texts.index("Khai thị đoạn.")
-        assert texts.count("— HT. Tịnh Không, " + SERIES + " tập 29") == 3
+        assert [t for t in texts if t.startswith("— HT.")] == [
+            f"— HT. Tịnh Không, {SERIES} tập 29 - {code}" for code in ("S01", "S02", "KT01")]
         assert not any("youtube" in t or "#" in t or "▶" in t for t in texts)  # no link, no hashtags
         assert len(d.inline_shapes) == 2  # k01 + khai thị (k02's image is missing: text only)
         assert len(media(r)) == 1  # the shared image is embedded once

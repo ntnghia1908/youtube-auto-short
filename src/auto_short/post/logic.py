@@ -48,9 +48,9 @@ def chunk_lines(lines: list[str], max_words: int) -> list[list[str]]:
     return chunks
 
 
-def header_line(fields: dict | None) -> str | None:
+def header_line(fields: dict | None, code: str | None = None) -> str | None:
     """P4: ``"— <speaker>, <series> tập <episode>"`` from ``titles.json`` ``header.fields``; ``None`` when there is
-    no header at all (the line is dropped)."""
+    no header at all (the line is dropped). A canonical post code appends `` - S04`` / `` - KT01``."""
     if not fields:
         return None
     speaker, series, episode = fields.get("speaker"), fields.get("series"), fields.get("episode")
@@ -61,21 +61,29 @@ def header_line(fields: dict | None) -> str | None:
     if isinstance(speaker, str):  # CP8.16 R5: "HT.Tịnh Không" -> "HT. Tịnh Không" (this post line only)
         speaker = _SPEAKER_DOT_RE.sub(". ", speaker)
     bits = [b for b in (speaker, tail) if b]
-    return "— " + ", ".join(bits) if bits else None
+    if not bits:
+        return None
+    # links imports normalize_link from this module; defer the shared parser to avoid a cycle.
+    from .links import parse_code
+
+    parsed = parse_code(code)
+    suffix = f" - {parsed.split('_', 1)[1]}" if parsed and parsed == code else ""
+    return "— " + ", ".join(bits) + suffix
 
 
-def text_parts(*, title: str | None, paragraphs: list[str], header_fields: dict | None) -> tuple[str | None, list[str], str | None]:
+def text_parts(*, title: str | None, paragraphs: list[str], header_fields: dict | None,
+               code: str | None = None) -> tuple[str | None, list[str], str | None]:
     """P4 text of a post without link / hashtags: ``(TITLE upper-case or None, paragraphs, source line or None)``.
     Shared by the copied text (:func:`compose_copy_text`) and the P16 ``.docx`` export so the two never differ."""
     return (title.upper() if title else None,  # FIX-post-title-upper: tựa đề viết hoa toàn bộ, áp lúc đọc
-            [p.strip() for p in paragraphs if p and p.strip()], header_line(header_fields))
+            [p.strip() for p in paragraphs if p and p.strip()], header_line(header_fields, code))
 
 
 def compose_copy_text(*, title: str | None, paragraphs: list[str], header_fields: dict | None, link: str | None,
-                      hashtags: list[str]) -> str:
+                      hashtags: list[str], code: str | None = None) -> str:
     """P4 bố cục bài đăng cộng đồng để sao chép: title đang dùng (VIẾT HOA), các đoạn văn, dòng nguồn (CP6 header), link
     (nếu có), hashtag (CP8.8) — mỗi phần cách nhau một dòng trống; phần thiếu bị bỏ dòng (không cắt phần khác)."""
-    head, paras, hline = text_parts(title=title, paragraphs=paragraphs, header_fields=header_fields)
+    head, paras, hline = text_parts(title=title, paragraphs=paragraphs, header_fields=header_fields, code=code)
     parts: list[str] = [head] if head else []
     parts.extend(paras)
     if hline:

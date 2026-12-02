@@ -784,3 +784,26 @@ console.log(JSON.stringify({listenHidden: select("#episode-listen").hidden,
                             capture_output=True, text=True, timeout=20)
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout) == {"listenHidden": tab != "listen", "manageHidden": tab == "listen", "savedTab": tab}
+
+
+@pytest.mark.skipif(NODE is None, reason="node not installed")
+@pytest.mark.parametrize("code,posted,label,expected,slot", [
+    ("T33_S04", False, None, "T33 · S04", "Chưa có lịch video"),
+    ("T33_KT01", False, None, "T33 · KT01", "Chưa có lịch video"),
+    (None, False, None, "k01", "Chưa có lịch video"),
+    ("T33_S04", True, None, "k01", "Đã đăng"),
+    ("T33_S04", True, "19/11 9:00 AM", "k01", "19/11 9:00 AM (giờ VN)"),
+])
+def test_post_card_code_and_posted_label(code, posted, label, expected, slot):
+    script = SCHEDULE_HARNESS.split("(async () => {")[0] + r"""
+const post = {...shortPosts[0], ...JSON.parse(process.argv[4])};
+const card = ui.postCard(groups[0], groups[0].view.shorts[0], post);
+const empty = ui.postCard(groups[0], groups[0].view.shorts[0], null);
+console.log(JSON.stringify({code: card.querySelector(".clip-id").textContent,
+  slot: card.querySelector(".post-slot").textContent, empty: empty.querySelector(".clip-id").textContent}));
+"""
+    result = subprocess.run([NODE, "-e", script, str(APP_JS), "success", "true",
+                             json.dumps({"code": code, "posted": posted, "slot_label": label, "slot_at": None})],
+                            capture_output=True, text=True, timeout=20)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout) == {"code": expected, "slot": slot, "empty": "k01"}
